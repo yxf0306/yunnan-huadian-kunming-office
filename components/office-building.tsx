@@ -10,6 +10,7 @@ type BoxProps = {
   color: string;
   roughness?: number;
   metalness?: number;
+  rotation?: [number, number, number];
 };
 
 function Box({
@@ -18,9 +19,10 @@ function Box({
   color,
   roughness = 0.72,
   metalness = 0.05,
+  rotation = [0, 0, 0],
 }: BoxProps) {
   return (
-    <mesh position={position} castShadow receiveShadow>
+    <mesh position={position} rotation={rotation} castShadow receiveShadow>
       <boxGeometry args={size} />
       <meshStandardMaterial
         color={color}
@@ -63,12 +65,14 @@ function FacadeLabel({
   width,
   height,
   color = buildingSpec.colors.brand,
+  rotation = [0, 0, 0],
 }: {
   text: string;
   position: [number, number, number];
   width: number;
   height: number;
   color?: string;
+  rotation?: [number, number, number];
 }) {
   const texture = useMemo(
     () => makeLabelTexture(text, color, text.length > 6 ? 3072 : 1024, 256),
@@ -78,7 +82,7 @@ function FacadeLabel({
   useEffect(() => () => texture.dispose(), [texture]);
 
   return (
-    <mesh position={position} renderOrder={5}>
+    <mesh position={position} rotation={rotation} renderOrder={5}>
       <planeGeometry args={[width, height]} />
       <meshBasicMaterial
         map={texture}
@@ -202,60 +206,180 @@ function CurvedGlass() {
   );
 }
 
-function Entrance() {
-  const doors = [-4.5, -1.5, 1.5, 4.5];
+function foyerFrontZ(x: number) {
+  const { centerFrontZ, sideFrontZ } = buildingSpec.foyer;
+  const halfWidth = buildingSpec.dimensions.width / 2;
+  const normalized = Math.abs(x) / halfWidth;
+  return centerFrontZ + (sideFrontZ - centerFrontZ) * normalized * normalized;
+}
+
+function foyerTangentRotation(x: number) {
+  const { centerFrontZ, sideFrontZ } = buildingSpec.foyer;
+  const halfWidth = buildingSpec.dimensions.width / 2;
+  const slope = (2 * (sideFrontZ - centerFrontZ) * x) / (halfWidth * halfWidth);
+  return -Math.atan(slope);
+}
+
+function FoyerSlab({ y, height }: { y: number; height: number }) {
+  const geometry = useMemo(() => {
+    const { width } = buildingSpec.dimensions;
+    const { rearZ, segments } = buildingSpec.foyer;
+    const halfWidth = width / 2;
+    const shape = new THREE.Shape();
+
+    shape.moveTo(-halfWidth, -rearZ);
+    shape.lineTo(halfWidth, -rearZ);
+    shape.lineTo(halfWidth, -foyerFrontZ(halfWidth));
+    for (let index = segments - 1; index >= 0; index -= 1) {
+      const x = -halfWidth + (width * index) / segments;
+      shape.lineTo(x, -foyerFrontZ(x));
+    }
+    shape.closePath();
+
+    const result = new THREE.ExtrudeGeometry(shape, {
+      depth: height,
+      bevelEnabled: false,
+      curveSegments: segments,
+    });
+    result.rotateX(-Math.PI / 2);
+    result.computeVertexNormals();
+    return result;
+  }, [height]);
+
+  useEffect(() => () => geometry.dispose(), [geometry]);
+
+  return (
+    <mesh position={[0, y, 0]} geometry={geometry} castShadow receiveShadow>
+      <meshStandardMaterial
+        color={buildingSpec.colors.stone}
+        roughness={0.72}
+        metalness={0.08}
+      />
+    </mesh>
+  );
+}
+
+function CurvedFoyerStrip({
+  y,
+  height,
+  depth,
+  color,
+  roughness = 0.64,
+  metalness = 0.08,
+}: {
+  y: number;
+  height: number;
+  depth: number;
+  color: string;
+  roughness?: number;
+  metalness?: number;
+}) {
+  const { width } = buildingSpec.dimensions;
+  const { segments } = buildingSpec.foyer;
+  const halfWidth = width / 2;
+
   return (
     <group>
-      <Box
-        position={[0, 2.35, 9.2]}
-        size={[14.3, 4.4, 0.25]}
+      {Array.from({ length: segments }, (_, index) => {
+        const x1 = -halfWidth + (width * index) / segments;
+        const x2 = -halfWidth + (width * (index + 1)) / segments;
+        const z1 = foyerFrontZ(x1);
+        const z2 = foyerFrontZ(x2);
+        const dx = x2 - x1;
+        const dz = z2 - z1;
+        const length = Math.sqrt(dx * dx + dz * dz) + 0.05;
+        const rotation = -Math.atan2(dz, dx);
+
+        return (
+          <Box
+            key={`${y}-${index}`}
+            position={[(x1 + x2) / 2, y, (z1 + z2) / 2]}
+            size={[length, height, depth]}
+            rotation={[0, rotation, 0]}
+            color={color}
+            roughness={roughness}
+            metalness={metalness}
+          />
+        );
+      })}
+    </group>
+  );
+}
+
+function Foyer() {
+  const { width } = buildingSpec.dimensions;
+  const { centerFrontZ, doorWidth } = buildingSpec.foyer;
+  const posts = [-25, -20, -15, -10, -6.8, 6.8, 10, 15, 20, 25];
+  const doors = [-4.8, -2.4, 0, 2.4, 4.8];
+
+  return (
+    <group>
+      <FoyerSlab y={0.04} height={0.32} />
+      <FoyerSlab y={5.72} height={0.36} />
+
+      <CurvedFoyerStrip
+        y={2.72}
+        height={4.72}
+        depth={0.18}
         color={buildingSpec.colors.glassDark}
-        roughness={0.16}
-        metalness={0.18}
+        roughness={0.2}
+        metalness={0.16}
       />
-      <Box
-        position={[-6.85, 2.35, 9.55]}
-        size={[0.9, 4.8, 1.05]}
+      <CurvedFoyerStrip
+        y={5.3}
+        height={0.84}
+        depth={0.34}
         color={buildingSpec.colors.stone}
+        roughness={0.76}
       />
-      <Box
-        position={[6.85, 2.35, 9.55]}
-        size={[0.9, 4.8, 1.05]}
-        color={buildingSpec.colors.stone}
-      />
-      <Box
-        position={[0, 4.55, 9.55]}
-        size={[14.5, 0.75, 1.05]}
-        color={buildingSpec.colors.stone}
+      <CurvedFoyerStrip
+        y={0.42}
+        height={0.56}
+        depth={0.4}
+        color={buildingSpec.colors.stoneDark}
+        roughness={0.82}
       />
 
+      {posts.map((x) => (
+        <Box
+          key={x}
+          position={[x, 2.92, foyerFrontZ(x) + 0.05]}
+          size={[0.42, 5.2, 0.42]}
+          rotation={[0, foyerTangentRotation(x), 0]}
+          color={buildingSpec.colors.stone}
+          roughness={0.8}
+        />
+      ))}
+
+      <Box
+        position={[0, 2.55, centerFrontZ + 0.13]}
+        size={[doorWidth, 4.2, 0.2]}
+        color="#183c48"
+        roughness={0.15}
+        metalness={0.2}
+      />
+      <Box
+        position={[0, 4.72, centerFrontZ + 0.25]}
+        size={[doorWidth, 1.02, 0.24]}
+        color={buildingSpec.colors.glassDark}
+        roughness={0.18}
+        metalness={0.18}
+      />
       {doors.map((x) => (
         <Box
           key={x}
-          position={[x, 2.05, 9.49]}
-          size={[0.08, 3.7, 0.08]}
+          position={[x, 2.36, centerFrontZ + 0.28]}
+          size={[0.09, 3.78, 0.08]}
           color={buildingSpec.colors.aluminum}
           roughness={0.25}
           metalness={0.8}
         />
       ))}
-
-      <mesh position={[0, 4.65, 11.25]} rotation={[-0.06, 0, 0]} castShadow>
-        <boxGeometry args={[17.2, 0.18, 4.2]} />
-        <meshPhysicalMaterial
-          color="#b9d5d8"
-          transparent
-          opacity={0.56}
-          roughness={0.08}
-          metalness={0.18}
-          clearcoat={1}
-        />
-      </mesh>
-      {[-7.6, -5.1, -2.6, 0, 2.6, 5.1, 7.6].map((x) => (
+      {[-5.9, -3.6, -1.2, 1.2, 3.6, 5.9].map((x) => (
         <Box
           key={x}
-          position={[x, 4.58, 11.15]}
-          size={[0.12, 0.12, 4.05]}
+          position={[x, 2.36, centerFrontZ + 0.3]}
+          size={[0.08, 3.78, 0.1]}
           color={buildingSpec.colors.steel}
           roughness={0.2}
           metalness={0.84}
@@ -274,9 +398,35 @@ function Entrance() {
 
       <FacadeLabel
         text={buildingSpec.entranceLabel}
-        position={[0, 4.62, 10.11]}
+        position={[0, 4.76, centerFrontZ + 0.39]}
         width={5.4}
         height={0.85}
+      />
+
+      <FacadeLabel
+        text={buildingSpec.slogans[0]}
+        position={[-16.6, 5.34, foyerFrontZ(-16.6) + 0.26]}
+        rotation={[0, foyerTangentRotation(-16.6), 0]}
+        width={8.4}
+        height={0.92}
+      />
+      <FacadeLabel
+        text={buildingSpec.slogans[1]}
+        position={[16.6, 5.34, foyerFrontZ(16.6) + 0.26]}
+        rotation={[0, foyerTangentRotation(16.6), 0]}
+        width={8.4}
+        height={0.92}
+      />
+
+      <Box
+        position={[-width / 2, 2.9, 10.95]}
+        size={[0.45, 5.8, 4.45]}
+        color={buildingSpec.colors.stone}
+      />
+      <Box
+        position={[width / 2, 2.9, 10.95]}
+        size={[0.45, 5.8, 4.45]}
+        color={buildingSpec.colors.stone}
       />
     </group>
   );
@@ -286,19 +436,19 @@ function Landscaping() {
   return (
     <group>
       <Box
-        position={[-17, 0.5, 12.1]}
+        position={[-18.2, 0.5, 14.35]}
         size={[13.5, 0.9, 1.6]}
         color="#466448"
         roughness={0.95}
       />
       <Box
-        position={[17, 0.5, 12.1]}
+        position={[18.2, 0.5, 14.35]}
         size={[13.5, 0.9, 1.6]}
         color="#466448"
         roughness={0.95}
       />
       {[-22, -18, -14, 14, 18, 22].map((x) => (
-        <mesh key={x} position={[x, 1.05, 11.6]} castShadow>
+        <mesh key={x} position={[x, 1.05, 14.15]} castShadow>
           <sphereGeometry args={[0.85, 16, 12]} />
           <meshStandardMaterial color="#557a50" roughness={0.95} />
         </mesh>
@@ -311,7 +461,9 @@ export const OfficeBuilding = forwardRef<THREE.Group>(
   function OfficeBuilding(_props, ref) {
     const wingWindowXs = [-22.6, -18.8, -15, -11.2, 11.2, 15, 18.8, 22.6];
     const windowYs = [2.2, 5.52, 8.84, 12.16, 15.48];
-    const pilasters = [-24.5, -20.7, -16.9, -13.1, -9.3, 9.3, 13.1, 16.9, 20.7, 24.5];
+    const pilasters = [
+      -24.5, -20.7, -16.9, -13.1, -9.3, 9.3, 13.1, 16.9, 20.7, 24.5,
+    ];
     const sideWindowZs = [-6.2, -2.7, 0.8, 4.3];
 
     return (
@@ -343,15 +495,17 @@ export const OfficeBuilding = forwardRef<THREE.Group>(
 
         {[-25.1, 25.1].flatMap((x) =>
           sideWindowZs.flatMap((z) =>
-            windowYs.slice(0, 4).map((y) => (
-              <SideWindow
-                key={`${x}-${y}-${z}`}
-                x={x}
-                y={y}
-                z={z}
-                rotation={Math.PI / 2}
-              />
-            )),
+            windowYs
+              .slice(0, 4)
+              .map((y) => (
+                <SideWindow
+                  key={`${x}-${y}-${z}`}
+                  x={x}
+                  y={y}
+                  z={z}
+                  rotation={Math.PI / 2}
+                />
+              )),
           ),
         )}
 
@@ -379,21 +533,8 @@ export const OfficeBuilding = forwardRef<THREE.Group>(
         )}
 
         <CurvedGlass />
-        <Entrance />
+        <Foyer />
         <Landscaping />
-
-        <FacadeLabel
-          text={buildingSpec.slogans[0]}
-          position={[-17.2, 6.53, 9.56]}
-          width={9.2}
-          height={1.15}
-        />
-        <FacadeLabel
-          text={buildingSpec.slogans[1]}
-          position={[17.2, 6.53, 9.56]}
-          width={9.2}
-          height={1.15}
-        />
 
         {[-15, -10, -5, 0, 5, 10, 15].map((x) => (
           <Box

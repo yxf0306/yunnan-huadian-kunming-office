@@ -10,6 +10,14 @@ export const buildingSpec = {
     signTop: 21,
     floors: 5,
   },
+  foyer: {
+    height: 6,
+    rearZ: 8.65,
+    centerFrontZ: 11.45,
+    sideFrontZ: 13.25,
+    segments: 32,
+    doorWidth: 12.8,
+  },
   colors: {
     stone: '#d8d7d2',
     stoneDark: '#aaa9a4',

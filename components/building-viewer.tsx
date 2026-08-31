@@ -32,7 +32,7 @@ const cameraViews = {
   front: { position: [0, 12, 60] as const, target: [0, 9, 0] as const },
   left: { position: [-36, 15, 49] as const, target: [0, 8.5, 0] as const },
   right: { position: [36, 15, 49] as const, target: [0, 8.5, 0] as const },
-  entry: { position: [0, 7, 34] as const, target: [0, 4.6, 6] as const },
+  entry: { position: [0, 7.4, 34] as const, target: [0, 4.4, 10] as const },
 };
 
 type CameraView = keyof typeof cameraViews;
@@ -51,8 +51,8 @@ function CameraController({
 
   useEffect(() => {
     const next = cameraViews[view];
-    camera.position.set(...next.position);
-    controls.current?.target.set(...next.target);
+    camera.position.set(next.position[0], next.position[1], next.position[2]);
+    controls.current?.target.set(next.target[0], next.target[1], next.target[2]);
     controls.current?.update();
   }, [camera, resetToken, view]);
 
@@ -109,7 +109,11 @@ function Scene({
         <OfficeBuilding ref={modelRef} />
       </Suspense>
 
-      <mesh position={[0, -0.11, 10]} receiveShadow rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh
+        position={[0, -0.11, 10]}
+        receiveShadow
+        rotation={[-Math.PI / 2, 0, 0]}
+      >
         <planeGeometry args={[96, 86]} />
         <meshStandardMaterial color="#c8c6c0" roughness={0.96} />
       </mesh>
@@ -154,9 +158,8 @@ export function BuildingViewer() {
     setExportState('exporting');
 
     try {
-      const { GLTFExporter } = await import(
-        'three/examples/jsm/exporters/GLTFExporter.js'
-      );
+      const { GLTFExporter } =
+        await import('three/examples/jsm/exporters/GLTFExporter.js');
       const exporter = new GLTFExporter();
       const exportRoot = modelRef.current.clone(true);
       exportRoot.name = 'YunnanHuadianKunmingOffice';
@@ -167,7 +170,8 @@ export function BuildingViewer() {
           exportRoot,
           (result) => {
             if (result instanceof ArrayBuffer) resolve(result);
-            else reject(new Error('GLB exporter returned JSON instead of binary'));
+            else
+              reject(new Error('GLB exporter returned JSON instead of binary'));
           },
           reject,
           {
@@ -178,9 +182,8 @@ export function BuildingViewer() {
         );
       });
 
-      const { GLTFLoader } = await import(
-        'three/examples/jsm/loaders/GLTFLoader.js'
-      );
+      const { GLTFLoader } =
+        await import('three/examples/jsm/loaders/GLTFLoader.js');
       await new Promise<void>((resolve, reject) => {
         new GLTFLoader().parse(
           arrayBuffer,
@@ -280,14 +283,14 @@ export function BuildingViewer() {
             <DialogHeader className="concept-copy">
               <DialogTitle>正面洁净效果图</DialogTitle>
               <DialogDescription>
-                根据现场实拍整理建筑比例与固定标识，移除了人物、临时横幅、展板和水印。
+                根据现场实拍与门庭结构说明整理，呈现前置全宽弧形门庭与上部反向弧形玻璃体。
               </DialogDescription>
             </DialogHeader>
             <div className="concept-frame">
               <Image
-                src="/assets/front-concept.png"
+                src="/assets/front-concept-v3.png"
                 alt="云南华电昆明发电有限公司办公楼正面洁净效果图"
-                width={1674}
+                width={1672}
                 height={941}
                 sizes="(max-width: 900px) 94vw, 1180px"
                 priority
@@ -295,7 +298,9 @@ export function BuildingViewer() {
             </div>
             <div className="source-strip">
               <Eye aria-hidden="true" />
-              <span>实拍为立面主依据；公开资料仅用于核对企业位置与环境语境。</span>
+              <span>
+                实拍为立面主依据；公开资料仅用于核对企业位置与环境语境。
+              </span>
               <a
                 href="https://hdyn.chd.com.cn/webfront/webpage/web/contentList/channelId/60ec7f79abd948959eacbc903d754e2d/pageNo/1"
                 target="_blank"
