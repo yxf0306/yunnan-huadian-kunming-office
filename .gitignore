@@ -36,3 +36,8 @@ next-env.d.ts
 /.wrangler/
 /outputs/
 /work/
+
+# local image-generation and Sites packaging artifacts
+/_generated/
+/_site-package/
+/public/assets/front-concept-v2.png
