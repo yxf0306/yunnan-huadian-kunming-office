@@ -8,7 +8,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-ui);
-  --font-mono: "SFMono-Regular", Consolas, monospace;
+  --font-mono: 'SFMono-Regular', Consolas, monospace;
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -53,7 +53,8 @@ body {
 }
 
 :root {
-  --font-ui: "Microsoft YaHei", "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
+  --font-ui:
+    'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif;
   --background: oklch(0.97 0.02 215);
   --foreground: oklch(0.25 0.045 236);
   --card: oklch(0.99 0.01 215 / 92%);
@@ -166,7 +167,11 @@ a {
   pointer-events: none;
   background:
     linear-gradient(180deg, rgb(10 38 57 / 10%), transparent 18%),
-    radial-gradient(circle at 50% 45%, transparent 48%, rgb(16 39 55 / 14%) 100%);
+    radial-gradient(
+      circle at 50% 45%,
+      transparent 48%,
+      rgb(16 39 55 / 14%) 100%
+    );
   mix-blend-mode: multiply;
 }
 
@@ -200,6 +205,58 @@ a {
 
 .action-rail button {
   min-width: max-content;
+}
+
+.dimension-legend {
+  position: absolute;
+  z-index: 18;
+  top: 8.65rem;
+  right: clamp(1rem, 3vw, 3rem);
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.48rem 0.66rem;
+  border: 1px solid rgb(243 184 63 / 62%);
+  border-radius: 99px;
+  color: #f8fbff;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: rgb(16 53 76 / 84%);
+  box-shadow: 0 12px 38px rgb(13 43 61 / 18%);
+  backdrop-filter: blur(14px) saturate(120%);
+  pointer-events: none;
+}
+
+.dimension-legend svg {
+  width: 0.82rem;
+  height: 0.82rem;
+  color: #f3b83f;
+}
+
+.dimension-label {
+  display: block;
+  padding: 0.3rem 0.48rem;
+  border: 1px solid rgb(243 184 63 / 78%);
+  border-radius: 0.42rem;
+  color: #f8fbff;
+  font-family: var(--font-ui);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+  background: rgb(15 49 72 / 90%);
+  box-shadow:
+    0 7px 18px rgb(10 33 48 / 24%),
+    inset 0 1px rgb(255 255 255 / 12%);
+  user-select: none;
+}
+
+.dimension-label-secondary {
+  color: #f4f8fa;
+  font-size: 0.61rem;
+  background: rgb(20 59 82 / 84%);
 }
 
 .export-error {
@@ -444,11 +501,30 @@ a {
     bottom: 4.25rem;
     left: 0.75rem;
     justify-content: center;
+    gap: 0.18rem;
+    padding: 0.25rem;
   }
 
   .action-rail button {
     flex: 1 1 0;
     min-width: 0;
+    gap: 0.25rem;
+    padding-inline: 0.42rem;
+    font-size: 0.68rem;
+  }
+
+  .dimension-legend {
+    top: auto;
+    right: 0.75rem;
+    bottom: 7.55rem;
+    padding: 0.4rem 0.54rem;
+    font-size: 0.61rem;
+  }
+
+  .dimension-label,
+  .dimension-label-secondary {
+    padding: 0.25rem 0.38rem;
+    font-size: 0.56rem;
   }
 
   .source-strip {

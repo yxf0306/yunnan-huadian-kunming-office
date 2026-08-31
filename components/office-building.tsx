@@ -148,10 +148,25 @@ function SideWindow({
 }
 
 function CurvedBand({ y }: { y: number }) {
+  const { radius, centerZ, depthScale } = buildingSpec.curvedGlass;
+
   return (
-    <mesh position={[0, y, 9.08]} scale={[1, 1, 0.25]} castShadow>
+    <mesh
+      position={[0, y, centerZ + 0.02]}
+      scale={[1, 1, depthScale]}
+      castShadow
+    >
       <cylinderGeometry
-        args={[8.55, 8.55, 0.34, 48, 1, true, -Math.PI / 2, Math.PI]}
+        args={[
+          radius + 0.1,
+          radius + 0.1,
+          0.34,
+          48,
+          1,
+          true,
+          -Math.PI / 2,
+          Math.PI,
+        ]}
       />
       <meshStandardMaterial
         color={buildingSpec.colors.aluminum}
@@ -165,13 +180,18 @@ function CurvedBand({ y }: { y: number }) {
 
 function CurvedGlass() {
   const mullions = [-7.2, -5.4, -3.6, -1.8, 0, 1.8, 3.6, 5.4, 7.2];
-  const radius = 8.45;
+  const { radius, height, centerY, centerZ, depthScale } =
+    buildingSpec.curvedGlass;
 
   return (
     <group>
-      <mesh position={[0, 11.1, 9.06]} scale={[1, 1, 0.25]} castShadow>
+      <mesh
+        position={[0, centerY, centerZ]}
+        scale={[1, 1, depthScale]}
+        castShadow
+      >
         <cylinderGeometry
-          args={[radius, radius, 10.25, 56, 3, true, -Math.PI / 2, Math.PI]}
+          args={[radius, radius, height, 56, 3, true, -Math.PI / 2, Math.PI]}
         />
         <meshPhysicalMaterial
           color={buildingSpec.colors.glass}
@@ -190,12 +210,13 @@ function CurvedGlass() {
       ))}
 
       {mullions.map((x) => {
-        const z = 9.08 + Math.sqrt(radius * radius - x * x) * 0.25;
+        const z =
+          centerZ + 0.02 + Math.sqrt(radius * radius - x * x) * depthScale;
         return (
           <Box
             key={x}
-            position={[x, 11.1, z + 0.02]}
-            size={[0.09, 10.05, 0.09]}
+            position={[x, centerY, z + 0.02]}
+            size={[0.09, height - 0.2, 0.09]}
             color={buildingSpec.colors.aluminum}
             roughness={0.28}
             metalness={0.78}
@@ -445,7 +466,11 @@ function Landscaping() {
 export const OfficeBuilding = forwardRef<THREE.Group>(
   function OfficeBuilding(_props, ref) {
     const wingWindowXs = [-22.6, -18.8, -15, -11.2, 11.2, 15, 18.8, 22.6];
-    const windowYs = [2.2, 5.52, 8.84, 12.16, 15.48];
+    const windowYs = Array.from(
+      { length: buildingSpec.dimensions.floors },
+      (_, index) =>
+        buildingSpec.facade.floorBaseY + buildingSpec.facade.floorPitch * index,
+    );
     const pilasters = [
       -24.5, -20.7, -16.9, -13.1, -9.3, 9.3, 13.1, 16.9, 20.7, 24.5,
     ];
@@ -468,7 +493,7 @@ export const OfficeBuilding = forwardRef<THREE.Group>(
         />
         <Box
           position={[0, 5.8, 9.04]}
-          size={[17.5, 11.1, 0.2]}
+          size={[buildingSpec.curvedGlass.openingWidth, 11.1, 0.2]}
           color="#365866"
           roughness={0.22}
           metalness={0.12}
@@ -504,7 +529,12 @@ export const OfficeBuilding = forwardRef<THREE.Group>(
           />
         ))}
 
-        {[4, 7.32, 10.64, 13.96, 17.2].flatMap((y) =>
+        {Array.from(
+          { length: buildingSpec.dimensions.floors },
+          (_, index) =>
+            buildingSpec.facade.bandBaseY +
+            buildingSpec.facade.floorPitch * index,
+        ).flatMap((y) =>
           [-17.2, 17.2].map((x) => (
             <Box
               key={`${x}-${y}`}

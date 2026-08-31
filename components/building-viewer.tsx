@@ -15,6 +15,7 @@ import {
   ImageIcon,
   LoaderCircle,
   Move3D,
+  Ruler,
   Rotate3D,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,10 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { OfficeBuilding } from '@/components/office-building';
+import {
+  DimensionOverlay,
+  type CameraView,
+} from '@/components/dimension-overlay';
 
 const cameraViews = {
   front: { position: [0, 12, 60] as const, target: [0, 9, 0] as const },
@@ -34,8 +39,6 @@ const cameraViews = {
   right: { position: [36, 15, 49] as const, target: [0, 8.5, 0] as const },
   entry: { position: [0, 7.4, 34] as const, target: [0, 4.4, 10] as const },
 };
-
-type CameraView = keyof typeof cameraViews;
 
 function CameraController({
   view,
@@ -52,7 +55,11 @@ function CameraController({
   useEffect(() => {
     const next = cameraViews[view];
     camera.position.set(next.position[0], next.position[1], next.position[2]);
-    controls.current?.target.set(next.target[0], next.target[1], next.target[2]);
+    controls.current?.target.set(
+      next.target[0],
+      next.target[1],
+      next.target[2],
+    );
     controls.current?.update();
   }, [camera, resetToken, view]);
 
@@ -79,11 +86,13 @@ function CameraController({
 function Scene({
   view,
   autoRotate,
+  showDimensions,
   resetToken,
   modelRef,
 }: {
   view: CameraView;
   autoRotate: boolean;
+  showDimensions: boolean;
   resetToken: number;
   modelRef: React.RefObject<THREE.Group | null>;
 }) {
@@ -107,6 +116,7 @@ function Scene({
 
       <Suspense fallback={null}>
         <OfficeBuilding ref={modelRef} />
+        <DimensionOverlay visible={showDimensions} view={view} />
       </Suspense>
 
       <mesh
@@ -140,6 +150,7 @@ function Scene({
 export function BuildingViewer() {
   const [view, setView] = useState<CameraView>('front');
   const [autoRotate, setAutoRotate] = useState(false);
+  const [showDimensions, setShowDimensions] = useState(false);
   const [resetToken, setResetToken] = useState(0);
   const [ready, setReady] = useState(false);
   const [exportState, setExportState] = useState<
@@ -151,6 +162,18 @@ export function BuildingViewer() {
     setView(nextView);
     setAutoRotate(false);
     setResetToken((value) => value + 1);
+  };
+
+  const toggleAutoRotate = () => {
+    const nextValue = !autoRotate;
+    setAutoRotate(nextValue);
+    if (nextValue) setShowDimensions(false);
+  };
+
+  const toggleDimensions = () => {
+    const nextValue = !showDimensions;
+    setShowDimensions(nextValue);
+    if (nextValue) setAutoRotate(false);
   };
 
   const downloadGlb = async () => {
@@ -240,6 +263,7 @@ export function BuildingViewer() {
           <Scene
             view={view}
             autoRotate={autoRotate}
+            showDimensions={showDimensions}
             resetToken={resetToken}
             modelRef={modelRef}
           />
@@ -323,10 +347,20 @@ export function BuildingViewer() {
           variant={autoRotate ? 'default' : 'outline'}
           size="sm"
           aria-pressed={autoRotate}
-          onClick={() => setAutoRotate((value) => !value)}
+          onClick={toggleAutoRotate}
         >
           <Rotate3D aria-hidden="true" />
           巡览
+        </Button>
+
+        <Button
+          variant={showDimensions ? 'default' : 'outline'}
+          size="sm"
+          aria-pressed={showDimensions}
+          onClick={toggleDimensions}
+        >
+          <Ruler aria-hidden="true" />
+          尺寸
         </Button>
 
         <Button
@@ -355,10 +389,21 @@ export function BuildingViewer() {
         )}
       </div>
 
-      <div className="viewer-hint" aria-hidden="true">
-        <Move3D />
-        拖动旋转 · 滚轮缩放
-      </div>
+      {showDimensions && (
+        <output className="dimension-legend" aria-live="polite">
+          <Ruler aria-hidden="true" />
+          <span>模型估算尺寸</span>
+          <span aria-hidden="true">·</span>
+          <span>单位 m</span>
+        </output>
+      )}
+
+      {!showDimensions && (
+        <div className="viewer-hint" aria-hidden="true">
+          <Move3D />
+          拖动旋转 · 滚轮缩放
+        </div>
+      )}
 
       <nav className="camera-dock" aria-label="镜头视角">
         {(
