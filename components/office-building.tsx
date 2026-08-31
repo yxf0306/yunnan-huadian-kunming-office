@@ -403,21 +403,6 @@ function Foyer() {
         height={0.85}
       />
 
-      <FacadeLabel
-        text={buildingSpec.slogans[0]}
-        position={[-16.6, 5.34, foyerFrontZ(-16.6) + 0.26]}
-        rotation={[0, foyerTangentRotation(-16.6), 0]}
-        width={8.4}
-        height={0.92}
-      />
-      <FacadeLabel
-        text={buildingSpec.slogans[1]}
-        position={[16.6, 5.34, foyerFrontZ(16.6) + 0.26]}
-        rotation={[0, foyerTangentRotation(16.6), 0]}
-        width={8.4}
-        height={0.92}
-      />
-
       <Box
         position={[-width / 2, 2.9, 10.95]}
         size={[0.45, 5.8, 4.45]}
@@ -535,6 +520,19 @@ export const OfficeBuilding = forwardRef<THREE.Group>(
         <CurvedGlass />
         <Foyer />
         <Landscaping />
+
+        <FacadeLabel
+          text={buildingSpec.slogans[0]}
+          position={[-17.2, 6.53, 9.56]}
+          width={9.2}
+          height={1.15}
+        />
+        <FacadeLabel
+          text={buildingSpec.slogans[1]}
+          position={[17.2, 6.53, 9.56]}
+          width={9.2}
+          height={1.15}
+        />
 
         {[-15, -10, -5, 0, 5, 10, 15].map((x) => (
           <Box
