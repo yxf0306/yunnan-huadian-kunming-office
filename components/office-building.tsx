@@ -523,13 +523,13 @@ export const OfficeBuilding = forwardRef<THREE.Group>(
 
         <FacadeLabel
           text={buildingSpec.slogans[0]}
-          position={[-17.2, 6.53, 9.56]}
+          position={[-17.2, 6.75, 11.85]}
           width={9.2}
           height={1.15}
         />
         <FacadeLabel
           text={buildingSpec.slogans[1]}
-          position={[17.2, 6.53, 9.56]}
+          position={[17.2, 6.75, 11.85]}
           width={9.2}
           height={1.15}
         />
